@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  quantity    Int      @default(0)
+  unit        String   @default("pieces")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Recipe {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  products    String   // JSON array of product IDs and quantities
+  meals       Meal[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MealTime {
+  id        String   @id @default(cuid())
+  hour      Int      // 0-23
+  minute    Int      // 0-59
+  meals     Meal[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Meal {
+  id            String   @id @default(cuid())
+  date          String   // YYYY-MM-DD format
+  mealTimeId    String
+  recipeId      String?
+  products      String?  // JSON array of product IDs and quantities (used when no recipe)
+  mealTime      MealTime @relation(fields: [mealTimeId], references: [id], onDelete: Cascade)
+  recipe        Recipe?  @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+  notes         String?  // Recipe notes or general notes
+  eaten         Boolean  @default(false) // Whether the meal was eaten
+  completionNotes String? // Notes about why meal wasn't eaten or other completion notes
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([date, mealTimeId])
+}
+

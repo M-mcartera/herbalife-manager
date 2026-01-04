@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=file:/app/prisma/data/dev.db
+      - NEXTAUTH_SECRET=your-secret-key-change-this-in-production
+      - NEXTAUTH_URL=http://localhost:3000
+    volumes:
+      - ./prisma/data:/app/prisma/data
+      - ./prisma/backups:/app/prisma/backups
+    restart: unless-stopped
+
