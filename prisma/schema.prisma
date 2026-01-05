@@ -44,6 +44,7 @@ model MealTime {
   hour      Int      // 0-23
   minute    Int      // 0-59
   meals     Meal[]
+  waterIntakes WaterIntake[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -63,5 +64,28 @@ model Meal {
   updatedAt     DateTime @updatedAt
 
   @@unique([date, mealTimeId])
+}
+
+model WeightEntry {
+  id        String   @id @default(cuid())
+  date      String   // YYYY-MM-DD format
+  weightKg  Float    // Weight in kilograms
+  notes     String?  // Optional notes
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([date])
+}
+
+model WaterIntake {
+  id            String   @id @default(cuid())
+  date          String   // YYYY-MM-DD format
+  amountMl      Int      // Amount in milliliters
+  time          String?  // Time of intake (HH:MM format, optional)
+  mealTimeId    String?  // Optional: if water was consumed before a meal
+  mealTime      MealTime? @relation(fields: [mealTimeId], references: [id], onDelete: SetNull)
+  notes         String?  // Optional notes
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 

@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import CalendarWeek from '@/components/CalendarWeek'
+import WeightTracker from '@/components/WeightTracker'
+import WaterTracker from '@/components/WaterTracker'
 
 export default function Home() {
   const router = useRouter()
@@ -83,6 +85,17 @@ export default function Home() {
           )}
         </div>
       </header>
+      
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+        gap: '1.5rem',
+        marginBottom: '2rem',
+      }}>
+        <WeightTracker />
+        <WaterTracker />
+      </div>
+      
       <CalendarWeek />
     </div>
   )
