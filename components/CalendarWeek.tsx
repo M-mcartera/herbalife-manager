@@ -83,9 +83,10 @@ export default function CalendarWeek() {
         recipesRes.json(),
         productsRes.json(),
       ])
-      setMealTimes(mealTimesData)
-      setRecipes(recipesData)
-      setProducts(productsData)
+      // Ensure data is an array to prevent client-side crashes
+      setMealTimes(Array.isArray(mealTimesData) ? mealTimesData : [])
+      setRecipes(Array.isArray(recipesData) ? recipesData : [])
+      setProducts(Array.isArray(productsData) ? productsData : [])
       loadWeeks()
     } catch (error) {
       console.error('Error fetching data:', error)

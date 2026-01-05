@@ -1,0 +1,20 @@
+# Production docker-compose.yml for homelab
+# Use this when pulling images from GitHub Container Registry
+
+services:
+  app:
+    # Replace 'your-username' with your GitHub username
+    image: ghcr.io/your-username/herbalife-manager:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=file:/app/prisma/data/dev.db
+      - NEXTAUTH_SECRET=your-secret-key-change-this-in-production
+      - NEXTAUTH_URL=http://localhost:3000
+    volumes:
+      - ./prisma/data:/app/prisma/data
+      - ./prisma/backups:/app/prisma/backups
+    restart: unless-stopped
+    # Pull the latest image before starting
+    pull_policy: always
+

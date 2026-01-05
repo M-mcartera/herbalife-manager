@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error fetching meals:', error)
     // Return empty array instead of error object to prevent client-side crashes
-    return NextResponse.json([], { status: 500 })
+    return NextResponse.json([], { status: 200 })
   }
 }
 

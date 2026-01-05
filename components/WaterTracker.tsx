@@ -49,7 +49,9 @@ export default function WaterTracker() {
     try {
       const res = await fetch('/api/meal-times')
       const data = await res.json()
-      setMealTimes(data.sort((a: MealTime, b: MealTime) => 
+      // Ensure data is an array before sorting
+      const mealTimesArray = Array.isArray(data) ? data : []
+      setMealTimes(mealTimesArray.sort((a: MealTime, b: MealTime) => 
         a.hour * 60 + a.minute - (b.hour * 60 + b.minute)
       ))
     } catch (error) {

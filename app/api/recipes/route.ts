@@ -9,10 +9,8 @@ export async function GET() {
     return NextResponse.json(recipes)
   } catch (error) {
     console.error('Error fetching recipes:', error)
-    return NextResponse.json(
-      { error: 'Failed to fetch recipes' },
-      { status: 500 }
-    )
+    // Return empty array instead of error object to prevent client-side crashes
+    return NextResponse.json([], { status: 200 })
   }
 }
 
