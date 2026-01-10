@@ -12,7 +12,15 @@ import * as path from "path";
  * 3. Run: npx tsx scripts/migrate-sqlite-to-postgres.ts
  */
 
-const SQLITE_DB_PATH = path.join(process.cwd(), "prisma", "data", "dev.db");
+// Try to find SQLite database (check both dev.db and prod.db)
+const devDbPath = path.join(process.cwd(), "prisma", "data", "dev.db");
+const prodDbPath = path.join(process.cwd(), "prisma", "data", "prod.db");
+const SQLITE_DB_PATH = fs.existsSync(prodDbPath)
+  ? prodDbPath
+  : fs.existsSync(devDbPath)
+  ? devDbPath
+  : null;
+
 const POSTGRES_DATABASE_URL =
   process.env.DATABASE_URL_POSTGRES || process.env.DATABASE_URL;
 
@@ -27,21 +35,26 @@ if (!POSTGRES_DATABASE_URL) {
 // TypeScript assertion: we know POSTGRES_DATABASE_URL is defined after the check above
 const DATABASE_URL: string = POSTGRES_DATABASE_URL;
 
-if (!fs.existsSync(SQLITE_DB_PATH)) {
-  console.error(`❌ ERROR: SQLite database not found at ${SQLITE_DB_PATH}`);
+if (!SQLITE_DB_PATH || !fs.existsSync(SQLITE_DB_PATH)) {
+  console.error(`❌ ERROR: SQLite database not found`);
+  console.error(`   Checked: ${devDbPath}`);
+  console.error(`   Checked: ${prodDbPath}`);
   process.exit(1);
 }
 
+// At this point, SQLITE_DB_PATH is guaranteed to be a string (not null)
+const SQLITE_DB_PATH_FINAL: string = SQLITE_DB_PATH;
+
 async function migrateData() {
   console.log("🔄 Starting migration from SQLite to PostgreSQL...");
-  console.log(`📦 SQLite DB: ${SQLITE_DB_PATH}`);
+  console.log(`📦 SQLite DB: ${SQLITE_DB_PATH_FINAL}`);
   console.log(`📦 PostgreSQL: ${DATABASE_URL.replace(/:[^:@]+@/, ":****@")}`);
   console.log("");
 
   // Load SQLite database using sql.js
   console.log("📖 Loading SQLite database...");
   const SQL = await initSqlJs();
-  const buffer = fs.readFileSync(SQLITE_DB_PATH);
+  const buffer = fs.readFileSync(SQLITE_DB_PATH_FINAL);
   const sqlite = new SQL.Database(buffer);
   console.log("✅ SQLite database loaded");
   console.log("");
@@ -77,37 +90,8 @@ async function migrateData() {
       });
     };
 
-    // Migrate Users
-    console.log("📤 Migrating Users...");
-    const users = querySQLite("SELECT * FROM User");
-    for (const user of users) {
-      try {
-        await postgres.user.upsert({
-          where: { id: user.id },
-          update: {
-            username: user.username,
-            password: user.password,
-            createdAt: new Date(user.createdAt),
-            updatedAt: new Date(user.updatedAt),
-          },
-          create: {
-            id: user.id,
-            username: user.username,
-            password: user.password,
-            createdAt: new Date(user.createdAt),
-            updatedAt: new Date(user.updatedAt),
-          },
-        });
-      } catch (error: any) {
-        if (!error.message?.includes("Unique constraint")) {
-          console.error(
-            `  ⚠️  Error migrating user ${user.username}:`,
-            error.message
-          );
-        }
-      }
-    }
-    console.log(`✅ Migrated ${users.length} users`);
+    // Skip Users migration - authentication removed
+    console.log("⏭️  Skipping Users migration (authentication removed)");
     console.log("");
 
     // Migrate Products
@@ -338,7 +322,6 @@ async function migrateData() {
     console.log("✅ Migration completed successfully!");
     console.log("");
     console.log("📊 Summary:");
-    console.log(`   Users: ${users.length}`);
     console.log(`   Products: ${products.length}`);
     console.log(`   Meal Times: ${mealTimes.length}`);
     console.log(`   Recipes: ${recipes.length}`);
