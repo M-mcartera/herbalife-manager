@@ -24,14 +24,13 @@ RUN npx prisma generate
 # Build Next.js
 RUN npm run build
 
-# Create directory for database
-RUN mkdir -p /app/prisma/data
+# Create directory for backups
+RUN mkdir -p /app/prisma/backups
 
 EXPOSE 3000
 
 ENV PORT 3000
 ENV HOSTNAME "0.0.0.0"
-ENV DATABASE_URL="file:/app/prisma/data/dev.db"
 ENV NODE_ENV production
 
 ENTRYPOINT ["./docker-entrypoint.sh"]

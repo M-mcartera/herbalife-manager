@@ -110,11 +110,22 @@ A simple web application to manage your Herbalife products, recipes, and meal pl
 
 ## Database
 
-The application uses SQLite for simplicity. The database file is stored in `prisma/data/dev.db` and is persisted via Docker volumes.
+The application uses PostgreSQL for reliable data storage. The database runs in a separate Docker container and data is persisted via Docker volumes.
+
+### Database Configuration
+
+The PostgreSQL database is configured in `docker-compose.yml`:
+
+- **Database**: `herbalife_db`
+- **User**: `herbalife`
+- **Password**: `herbalife_password` (change in production!)
+- **Port**: `5432` (exposed for local access)
+
+**⚠️ Important**: Change the database password in `docker-compose.yml` before deploying to production!
 
 ### Database Backup & Restore
 
-Your database is automatically backed up when the container starts. Backups are stored in `prisma/backups/`.
+Your database can be backed up manually using the provided scripts. Backups are stored in `prisma/backups/`.
 
 **Quick Backup:**
 
@@ -133,7 +144,7 @@ Your database is automatically backed up when the container starts. Backups are 
 - ✅ Data persists when you stop/restart the container
 - ✅ Data persists when you rebuild the container
 - ✅ Data persists when you close your laptop (volume exists on disk)
-- ✅ Automatic backups created on container start (last 5 kept)
+- ✅ PostgreSQL data stored in Docker volume `postgres_data`
 
 See [BACKUP_GUIDE.md](./BACKUP_GUIDE.md) for detailed backup instructions.
 
@@ -187,15 +198,18 @@ herbalife-manager/
 
 ### Database not initializing
 
-- Check that the `prisma/data` directory exists and is writable
-- Run `docker-compose logs` to see error messages
+- Check that the PostgreSQL container is running: `docker-compose ps`
+- Run `docker-compose logs postgres` to see PostgreSQL logs
+- Run `docker-compose logs app` to see application logs
+- Ensure PostgreSQL is healthy before the app starts (healthcheck should handle this)
 - Try removing the volume and rebuilding: `docker-compose down -v && docker-compose up -d --build`
 
 ### Lost database data
 
-- Check `prisma/backups/` for automatic backups
+- Check `prisma/backups/` for manual backups
 - Use `./scripts/restore-db.sh` to restore from a backup
-- If backups don't exist, check if the volume was accidentally removed
+- If backups don't exist, check if the PostgreSQL volume was accidentally removed
+- PostgreSQL data is stored in the `postgres_data` Docker volume
 
 ### Can't access from other devices
 

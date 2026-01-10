@@ -1,14 +1,36 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=herbalife
+      - POSTGRES_PASSWORD=herbalife_password
+      - POSTGRES_DB=herbalife_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./prisma/backups:/backups
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U herbalife"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   app:
     build: .
     ports:
       - "3000:3000"
     environment:
-      - DATABASE_URL=file:/app/prisma/data/dev.db
+      - DATABASE_URL=postgresql://herbalife:herbalife_password@postgres:5432/herbalife_db
       - NEXTAUTH_SECRET=your-secret-key-change-this-in-production
       - NEXTAUTH_URL=http://localhost:3000
     volumes:
-      - ./prisma/data:/app/prisma/data
       - ./prisma/backups:/app/prisma/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
+volumes:
+  postgres_data:

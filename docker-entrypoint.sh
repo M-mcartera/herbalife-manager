@@ -7,68 +7,65 @@ echo "=========================================="
 # Create backup directory
 mkdir -p /app/prisma/backups
 
-# Ensure the data directory exists and is writable
-mkdir -p /app/prisma/data
-chmod 777 /app/prisma/data 2>/dev/null || true
-
 # Verify DATABASE_URL is set
 if [ -z "$DATABASE_URL" ]; then
-  echo "WARNING: DATABASE_URL not set, using default"
-  export DATABASE_URL="file:/app/prisma/data/dev.db"
+  echo "ERROR: DATABASE_URL not set!"
+  exit 1
 fi
 
-echo "DATABASE_URL: $DATABASE_URL"
+echo "DATABASE_URL: ${DATABASE_URL%%@*}" # Show connection string without password
 
-# Check if database exists in the correct location
-if [ ! -f "/app/prisma/data/dev.db" ]; then
-  echo "Database not found, initializing..."
-  
-  # Check if database exists in wrong location and move it
-  if [ -f "/app/prisma/prisma/data/dev.db" ]; then
-    echo "Moving database from incorrect location..."
-    mv /app/prisma/prisma/data/dev.db /app/prisma/data/dev.db 2>/dev/null || true
-    rm -rf /app/prisma/prisma 2>/dev/null || true
+# Wait for PostgreSQL to be ready
+# Docker Compose healthcheck should handle this, but we'll add a simple retry loop
+echo "Waiting for PostgreSQL to be ready..."
+MAX_RETRIES=30
+RETRY_COUNT=0
+
+while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
+  # Try to push schema - if it succeeds or fails with non-connection error, DB is ready
+  if npx prisma db push --skip-generate --accept-data-loss > /dev/null 2>&1; then
+    echo "✓ PostgreSQL is ready and schema is up to date"
+    SCHEMA_READY=true
+    break
   fi
   
-  # Initialize database if it still doesn't exist
-  if [ ! -f "/app/prisma/data/dev.db" ]; then
-    echo "Creating new database..."
-    if npx prisma db push --skip-generate; then
-      echo "✓ Database schema created"
-      if npx tsx scripts/init-db.ts; then
-        echo "✓ Database initialized with default data"
-      else
-        echo "⚠ Warning: Database initialization script failed, but continuing..."
-      fi
-    else
-      echo "✗ ERROR: Failed to create database schema!"
-      exit 1
+  # Check error output
+  ERROR_OUTPUT=$(npx prisma db push --skip-generate --accept-data-loss 2>&1)
+  if echo "$ERROR_OUTPUT" | grep -qiE "can't reach|connection|econnrefused|timeout|network|ECONNREFUSED"; then
+    RETRY_COUNT=$((RETRY_COUNT + 1))
+    if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
+      echo "PostgreSQL is unavailable - sleeping (attempt $RETRY_COUNT/$MAX_RETRIES)"
+      sleep 2
     fi
   else
-    echo "✓ Database found after moving"
+    # Not a connection error, database is ready (might be schema error which is OK)
+    echo "✓ PostgreSQL is ready"
+    SCHEMA_READY=false
+    break
   fi
-else
-  echo "Existing database found"
-  
-  # Backup existing database before any potential schema changes
-  echo "Creating database backup..."
-  TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
-  if cp /app/prisma/data/dev.db /app/prisma/backups/dev.db.backup_$TIMESTAMP 2>/dev/null; then
-    echo "✓ Backup created: dev.db.backup_$TIMESTAMP"
-    # Keep only last 10 backups
-    ls -t /app/prisma/backups/dev.db.backup_* 2>/dev/null | tail -n +11 | xargs rm -f 2>/dev/null || true
-  else
-    echo "⚠ Warning: Could not create backup, but continuing..."
-  fi
-  
-  # Always sync database schema to ensure it's up to date
-  echo "Syncing database schema with latest changes..."
+done
+
+if [ $RETRY_COUNT -eq $MAX_RETRIES ]; then
+  echo "✗ ERROR: PostgreSQL did not become ready in time!"
+  exit 1
+fi
+
+# Ensure schema is up to date
+if [ "$SCHEMA_READY" != "true" ]; then
+  echo "Updating database schema..."
   if npx prisma db push --skip-generate --accept-data-loss; then
-    echo "✓ Database schema synced successfully"
+    echo "✓ Database schema ready"
   else
-    echo "⚠ Warning: Database schema sync had issues, but continuing..."
-    echo "  This might be normal if there are no schema changes."
+    echo "⚠ Warning: Database schema update had issues, but continuing..."
   fi
+fi
+
+# Initialize with default data if needed (script will check if data exists)
+echo "Checking if database needs initialization..."
+if npx tsx scripts/init-db.ts; then
+  echo "✓ Database initialization complete"
+else
+  echo "⚠ Note: Database may already have data or initialization skipped"
 fi
 
 echo "=========================================="

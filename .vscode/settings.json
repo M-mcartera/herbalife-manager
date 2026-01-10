@@ -1,0 +1,14 @@
+{
+  "prisma.validateSchema": true,
+  "prisma.prismaFmtBinPath": "./node_modules/prisma/prisma-fmt-darwin-arm64",
+  "prisma.trace.server": "off",
+  "[prisma]": {
+    "editor.defaultFormatter": "Prisma.prisma"
+  },
+  "prisma.diagnostics.datasourceUrlDeprecated": false,
+  "files.associations": {
+    "*.prisma": "prisma"
+  },
+  "prisma.prismaFmt.usePrismaFmt": true,
+  "prisma.envFile": ".env"
+}
