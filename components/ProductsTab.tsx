@@ -196,18 +196,23 @@ export default function ProductsTab() {
         description: formData.description,
         quantity: formData.quantity,
         unit: formData.unit,
+        // Always include nutrition values (can be manually entered or from OFF)
+        kcalPer100g: formData.kcalPer100g,
+        proteinPer100g: formData.proteinPer100g,
+        fatPer100g: formData.fatPer100g,
+        carbsPer100g: formData.carbsPer100g,
+        sugarPer100g: formData.sugarPer100g,
+        saltPer100g: formData.saltPer100g,
       }
 
-      // Include OFF data if barcode is provided
+      // Include barcode and OFF ID if barcode is provided
       if (formData.barcode.trim()) {
         payload.barcode = formData.barcode.trim()
         payload.offId = formData.barcode.trim()
-        payload.kcalPer100g = formData.kcalPer100g
-        payload.proteinPer100g = formData.proteinPer100g
-        payload.fatPer100g = formData.fatPer100g
-        payload.carbsPer100g = formData.carbsPer100g
-        payload.sugarPer100g = formData.sugarPer100g
-        payload.saltPer100g = formData.saltPer100g
+      } else {
+        // Allow clearing barcode when updating
+        payload.barcode = null
+        payload.offId = null
       }
 
       if (editingProduct) {
