@@ -4,13 +4,17 @@ A simple web application to manage your Herbalife products, recipes, and meal pl
 
 ## Features
 
-- **Product Management**: Track your Herbalife product stock
+- **Product Management**: Track your product stock with Open Food Facts integration
+- **Nutrition Data**: Automatic nutrition information (kcal, protein, etc.) from Open Food Facts
+- **Product Search**: Search products by name or lookup by barcode (EAN-13)
 - **Recipe Management**: Create and manage recipes using your products
 - **Meal Planning**: Plan your meals for the week with a calendar view
 - **Meal Times**: Configure up to 5 meal times per day
-- **Admin Dashboard**: Simple login-protected admin interface
+- **Weight & Water Tracking**: Track your daily weight and water intake
 
-## Quick Start with Docker
+## Quick Start with Docker (Production Build)
+
+For production-like deployment or testing:
 
 1. **Clone and navigate to the project:**
 
@@ -18,7 +22,7 @@ A simple web application to manage your Herbalife products, recipes, and meal pl
    cd herbalife-manager
    ```
 
-2. **Build and start the Docker container:**
+2. **Build and start all containers:**
 
    ```bash
    docker-compose up -d --build
@@ -27,22 +31,22 @@ A simple web application to manage your Herbalife products, recipes, and meal pl
 3. **Access the application:**
 
    - Open your browser and go to `http://localhost:3000` (or `http://<your-server-ip>:3000` from other devices on your network)
-   - Default admin credentials:
-     - Username: `admin`
-     - Password: `admin`
-     - **⚠️ Important: Change the password after first login!**
 
 4. **Stop the application:**
    ```bash
    docker-compose down
    ```
 
-## Local Development Setup
+**Note:** For development with hot reload, use the [Local Development Setup](#local-development-setup-with-hot-reload) instead.
 
-1. **Install dependencies:**
+## Local Development Setup (with Hot Reload)
+
+For the best development experience with live updates, run PostgreSQL in Docker but the app locally:
+
+1. **Start PostgreSQL only:**
 
    ```bash
-   npm install
+   docker-compose up -d postgres
    ```
 
 2. **Set up environment variables:**
@@ -51,40 +55,63 @@ A simple web application to manage your Herbalife products, recipes, and meal pl
    cp .env.example .env
    ```
 
-   Edit `.env` and update the `DATABASE_URL` and `NEXTAUTH_SECRET` if needed.
+   The `.env` file is already configured for Docker PostgreSQL.
 
-3. **Initialize the database:**
+3. **Install dependencies:**
+
+   ```bash
+   npm install
+   ```
+
+4. **Generate Prisma Client:**
+
+   ```bash
+   npm run db:generate
+   ```
+
+5. **Push database schema:**
 
    ```bash
    npm run db:push
+   ```
+
+6. **Initialize database (creates default meal times):**
+
+   ```bash
    npm run db:init
    ```
 
-4. **Start the development server:**
+7. **Start development server with hot reload:**
 
    ```bash
    npm run dev
    ```
 
-5. **Open your browser:**
+8. **Open your browser:**
    Navigate to `http://localhost:3000`
+
+**Changes will automatically reload!** 🚀
+
+For more details, see [LOCAL_DEV.md](./LOCAL_DEV.md)
 
 ## Usage
 
 ### Setting Up Meal Times
 
 1. Go to the Admin Dashboard (click "Admin" button or navigate to `/admin`)
-2. Login with your admin credentials
-3. Go to the "Meal Times" tab
-4. Add 5 meal times (e.g., 08:00, 11:00, 14:00, 17:00, 20:00)
-5. You can edit or delete meal times as needed
+2. Go to the "Meal Times" tab
+3. Add 5 meal times (e.g., 08:00, 11:00, 14:00, 17:00, 20:00)
+4. You can edit or delete meal times as needed
 
 ### Managing Products
 
 1. In the Admin Dashboard, go to the "Products" tab
-2. Click "Add Product" to add new Herbalife products
-3. Enter product name, description, quantity, and unit
-4. Edit or delete products as needed
+2. Click "Add Product" to add new products
+3. **Search Open Food Facts**: Enter a product name and click "Search" to find products with nutrition data
+4. **Or enter barcode**: Enter an EAN-13 barcode and click "Lookup" to fetch nutrition data
+5. Enter product name, description, quantity, and unit
+6. Nutrition information (kcal, protein, etc. per 100g) will be automatically populated from Open Food Facts
+7. Edit or delete products as needed
 
 ### Creating Recipes
 

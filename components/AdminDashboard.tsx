@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import ProductsTab from './ProductsTab'
 import RecipesTab from './RecipesTab'
 import MealTimesTab from './MealTimesTab'
@@ -11,7 +11,7 @@ export default function AdminDashboard() {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', borderBottom: '2px solid #ddd' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', borderBottom: '2px solid #ddd', flexWrap: 'wrap' }}>
         <button
           onClick={() => setActiveTab('products')}
           style={{
@@ -20,6 +20,7 @@ export default function AdminDashboard() {
             borderBottom: activeTab === 'products' ? '2px solid #0070f3' : '2px solid transparent',
             borderRadius: '0',
             marginBottom: '-2px',
+            padding: '0.75rem 1rem',
           }}
         >
           Products
@@ -32,6 +33,7 @@ export default function AdminDashboard() {
             borderBottom: activeTab === 'recipes' ? '2px solid #0070f3' : '2px solid transparent',
             borderRadius: '0',
             marginBottom: '-2px',
+            padding: '0.75rem 1rem',
           }}
         >
           Recipes
@@ -44,6 +46,7 @@ export default function AdminDashboard() {
             borderBottom: activeTab === 'meal-times' ? '2px solid #0070f3' : '2px solid transparent',
             borderRadius: '0',
             marginBottom: '-2px',
+            padding: '0.75rem 1rem',
           }}
         >
           Meal Times
@@ -56,6 +59,7 @@ export default function AdminDashboard() {
             borderBottom: activeTab === 'meals' ? '2px solid #0070f3' : '2px solid transparent',
             borderRadius: '0',
             marginBottom: '-2px',
+            padding: '0.75rem 1rem',
           }}
         >
           Meals
@@ -69,4 +73,3 @@ export default function AdminDashboard() {
     </div>
   )
 }
-

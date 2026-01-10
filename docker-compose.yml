@@ -23,8 +23,6 @@ services:
       - "3000:3000"
     environment:
       - DATABASE_URL=postgresql://herbalife:herbalife_password@postgres:5432/herbalife_db
-      - NEXTAUTH_SECRET=your-secret-key-change-this-in-production
-      - NEXTAUTH_URL=http://localhost:3000
     volumes:
       - ./prisma/backups:/app/prisma/backups
     depends_on:

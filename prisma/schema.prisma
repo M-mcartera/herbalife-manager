@@ -13,20 +13,24 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id        String   @id @default(cuid())
-  username  String   @unique
-  password  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
 model Product {
   id          String   @id @default(cuid())
   name        String
   description String?
   quantity    Int      @default(0)
   unit        String   @default("pieces")
+  // Open Food Facts integration
+  barcode     String?  @unique // EAN-13 barcode
+  offId       String?  // Open Food Facts product ID
+  // Nutrition per 100g (from OFF)
+  kcalPer100g     Float?
+  proteinPer100g  Float?
+  fatPer100g      Float?
+  carbsPer100g    Float?
+  sugarPer100g    Float?
+  saltPer100g     Float?
+  // OFF metadata
+  offDataUpdatedAt DateTime? // When we last fetched data from OFF
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

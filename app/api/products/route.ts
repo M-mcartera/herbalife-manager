@@ -16,7 +16,20 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, description, quantity, unit } = await request.json()
+    const {
+      name,
+      description,
+      quantity,
+      unit,
+      barcode,
+      offId,
+      kcalPer100g,
+      proteinPer100g,
+      fatPer100g,
+      carbsPer100g,
+      sugarPer100g,
+      saltPer100g,
+    } = await request.json()
 
     if (!name) {
       return NextResponse.json(
@@ -31,6 +44,15 @@ export async function POST(request: NextRequest) {
         description: description || null,
         quantity: quantity || 0,
         unit: unit || 'pieces',
+        barcode: barcode || null,
+        offId: offId || null,
+        kcalPer100g: kcalPer100g || null,
+        proteinPer100g: proteinPer100g || null,
+        fatPer100g: fatPer100g || null,
+        carbsPer100g: carbsPer100g || null,
+        sugarPer100g: sugarPer100g || null,
+        saltPer100g: saltPer100g || null,
+        offDataUpdatedAt: (barcode || offId) ? new Date() : null,
       },
     })
 

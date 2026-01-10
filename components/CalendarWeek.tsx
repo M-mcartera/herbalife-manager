@@ -12,12 +12,33 @@ interface Recipe {
   id: string
   name: string
   description?: string
+  products?: string // JSON string of RecipeProduct[]
+}
+
+interface RecipeProduct {
+  productId: string
+  quantity: number
 }
 
 interface Product {
   id: string
   name: string
   unit: string
+  kcalPer100g?: number | null
+  proteinPer100g?: number | null
+  fatPer100g?: number | null
+  carbsPer100g?: number | null
+  sugarPer100g?: number | null
+  saltPer100g?: number | null
+}
+
+interface NutritionInfo {
+  kcal: number
+  protein: number
+  fat: number
+  carbs: number
+  sugar: number
+  salt: number
 }
 
 interface MealProduct {
@@ -341,6 +362,110 @@ export default function CalendarWeek() {
     return styles[status] || {}
   }
 
+  // Calculate nutrition for a product based on quantity
+  const calculateProductNutrition = (product: Product, quantity: number, unit: string): NutritionInfo => {
+    if (!product.kcalPer100g && product.kcalPer100g !== 0) {
+      return { kcal: 0, protein: 0, fat: 0, carbs: 0, sugar: 0, salt: 0 }
+    }
+
+    // Convert quantity to grams
+    let grams = 0
+    if (unit === 'grams' || unit === 'g') {
+      grams = quantity
+    } else if (unit === 'kg') {
+      grams = quantity * 1000
+    } else if (unit === 'ml') {
+      grams = quantity // Approximate: 1ml ≈ 1g for most liquids
+    } else if (unit === 'liters' || unit === 'l') {
+      grams = quantity * 1000
+    } else {
+      // For pieces, we can't calculate without knowing weight per piece
+      return { kcal: 0, protein: 0, fat: 0, carbs: 0, sugar: 0, salt: 0 }
+    }
+
+    const factor = grams / 100
+    return {
+      kcal: (product.kcalPer100g || 0) * factor,
+      protein: (product.proteinPer100g || 0) * factor,
+      fat: (product.fatPer100g || 0) * factor,
+      carbs: (product.carbsPer100g || 0) * factor,
+      sugar: (product.sugarPer100g || 0) * factor,
+      salt: (product.saltPer100g || 0) * factor,
+    }
+  }
+
+  // Calculate nutrition for a meal
+  const calculateMealNutrition = (meal: Meal): NutritionInfo => {
+    let total: NutritionInfo = { kcal: 0, protein: 0, fat: 0, carbs: 0, sugar: 0, salt: 0 }
+
+    if (meal.recipe) {
+      // Calculate from recipe products
+      const recipe = recipes.find(r => r.id === meal.recipeId)
+      if (recipe && recipe.products) {
+        try {
+          const recipeProducts: RecipeProduct[] = JSON.parse(recipe.products)
+          recipeProducts.forEach((rp) => {
+            const product = products.find(p => p.id === rp.productId)
+            if (product) {
+              const nutrition = calculateProductNutrition(product, rp.quantity, product.unit)
+              total.kcal += nutrition.kcal
+              total.protein += nutrition.protein
+              total.fat += nutrition.fat
+              total.carbs += nutrition.carbs
+              total.sugar += nutrition.sugar
+              total.salt += nutrition.salt
+            }
+          })
+        } catch (e) {
+          console.error('Error parsing recipe products:', e)
+        }
+      }
+    } else if (meal.products) {
+      // Calculate from meal products
+      try {
+        const mealProducts: MealProduct[] = JSON.parse(meal.products)
+        mealProducts.forEach((mp) => {
+          const product = products.find(p => p.id === mp.productId)
+          if (product) {
+            const nutrition = calculateProductNutrition(product, mp.quantity, product.unit)
+            total.kcal += nutrition.kcal
+            total.protein += nutrition.protein
+            total.fat += nutrition.fat
+            total.carbs += nutrition.carbs
+            total.sugar += nutrition.sugar
+            total.salt += nutrition.salt
+          }
+        })
+      } catch (e) {
+        console.error('Error parsing meal products:', e)
+      }
+    }
+
+    return total
+  }
+
+  // Calculate daily totals
+  const calculateDailyTotals = (weekMeals: Meal[], dateStr: string): NutritionInfo => {
+    const dayMeals = weekMeals.filter(m => m.date === dateStr)
+    let total: NutritionInfo = { kcal: 0, protein: 0, fat: 0, carbs: 0, sugar: 0, salt: 0 }
+    
+    dayMeals.forEach(meal => {
+      const nutrition = calculateMealNutrition(meal)
+      total.kcal += nutrition.kcal
+      total.protein += nutrition.protein
+      total.fat += nutrition.fat
+      total.carbs += nutrition.carbs
+      total.sugar += nutrition.sugar
+      total.salt += nutrition.salt
+    })
+
+    return total
+  }
+
+  const formatNutrition = (value: number): string => {
+    return value.toFixed(1)
+  }
+
   const renderWeekTable = (week: WeekData, weekKey: string) => {
     const isExpanded = expandedWeeks.has(weekKey)
     // Filter meals for this specific week
@@ -486,6 +611,31 @@ export default function CalendarWeek() {
                                   {meal.completionNotes}
                                 </div>
                               )}
+                              {(() => {
+                                const nutrition = calculateMealNutrition(meal)
+                                if (nutrition.kcal > 0 || nutrition.protein > 0) {
+                                  return (
+                                    <div style={{ 
+                                      fontSize: '0.65rem', 
+                                      color: '#555', 
+                                      marginTop: '0.5rem',
+                                      padding: '0.5rem',
+                                      background: '#f8f9fa',
+                                      borderRadius: '4px',
+                                      border: '1px solid #e9ecef'
+                                    }}>
+                                      <div style={{ fontWeight: '600', marginBottom: '0.25rem' }}>Nutrition:</div>
+                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.25rem' }}>
+                                        <div>Kcal: <strong>{formatNutrition(nutrition.kcal)}</strong></div>
+                                        <div>Protein: <strong>{formatNutrition(nutrition.protein)}g</strong></div>
+                                        {nutrition.fat > 0 && <div>Fat: <strong>{formatNutrition(nutrition.fat)}g</strong></div>}
+                                        {nutrition.carbs > 0 && <div>Carbs: <strong>{formatNutrition(nutrition.carbs)}g</strong></div>}
+                                      </div>
+                                    </div>
+                                  )
+                                }
+                                return null
+                              })()}
                             </div>
                           ) : meal?.products ? (
                             <div>
@@ -527,6 +677,31 @@ export default function CalendarWeek() {
                                   {meal.completionNotes}
                                 </div>
                               )}
+                              {(() => {
+                                const nutrition = calculateMealNutrition(meal)
+                                if (nutrition.kcal > 0 || nutrition.protein > 0) {
+                                  return (
+                                    <div style={{ 
+                                      fontSize: '0.65rem', 
+                                      color: '#555', 
+                                      marginTop: '0.5rem',
+                                      padding: '0.5rem',
+                                      background: '#f8f9fa',
+                                      borderRadius: '4px',
+                                      border: '1px solid #e9ecef'
+                                    }}>
+                                      <div style={{ fontWeight: '600', marginBottom: '0.25rem' }}>Nutrition:</div>
+                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.25rem' }}>
+                                        <div>Kcal: <strong>{formatNutrition(nutrition.kcal)}</strong></div>
+                                        <div>Protein: <strong>{formatNutrition(nutrition.protein)}g</strong></div>
+                                        {nutrition.fat > 0 && <div>Fat: <strong>{formatNutrition(nutrition.fat)}g</strong></div>}
+                                        {nutrition.carbs > 0 && <div>Carbs: <strong>{formatNutrition(nutrition.carbs)}g</strong></div>}
+                                      </div>
+                                    </div>
+                                  )
+                                }
+                                return null
+                              })()}
                             </div>
                           ) : (
                             <div style={{ color: '#999' }}>-</div>
@@ -536,6 +711,45 @@ export default function CalendarWeek() {
                     })}
                   </tr>
                 ))}
+                {/* Daily Totals Row */}
+                <tr style={{ backgroundColor: '#f8f9fa', fontWeight: '600' }}>
+                  <td style={{
+                    padding: '0.75rem 0.5rem',
+                    borderTop: '2px solid #ddd',
+                    position: 'sticky',
+                    left: 0,
+                    backgroundColor: '#f8f9fa',
+                    zIndex: 1,
+                  }}>
+                    Daily Total
+                  </td>
+                  {week.dates.map((date) => {
+                    const dateStr = formatDateToLocalString(date)
+                    const dailyTotal = calculateDailyTotals(weekMeals, dateStr)
+                    return (
+                      <td
+                        key={`total-${dateStr}`}
+                        style={{
+                          padding: '0.75rem 0.5rem',
+                          borderTop: '2px solid #ddd',
+                          textAlign: 'center',
+                          fontSize: '0.75rem',
+                        }}
+                      >
+                        {(dailyTotal.kcal > 0 || dailyTotal.protein > 0) ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                            <div><strong>{formatNutrition(dailyTotal.kcal)}</strong> kcal</div>
+                            <div>P: {formatNutrition(dailyTotal.protein)}g</div>
+                            {dailyTotal.fat > 0 && <div>F: {formatNutrition(dailyTotal.fat)}g</div>}
+                            {dailyTotal.carbs > 0 && <div>C: {formatNutrition(dailyTotal.carbs)}g</div>}
+                          </div>
+                        ) : (
+                          <span style={{ color: '#999' }}>-</span>
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
               </tbody>
             </table>
           </div>
