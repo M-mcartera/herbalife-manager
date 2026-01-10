@@ -7,6 +7,9 @@ interface OFFProduct {
     product_name_en?: string
     brands?: string
     nutriments?: {
+      // Open Food Facts uses hyphens in actual API responses
+      [key: string]: number | undefined
+      // TypeScript-friendly definitions (underscore format)
       energy_kcal_100g?: number
       proteins_100g?: number
       fat_100g?: number
@@ -115,21 +118,25 @@ export async function GET(request: NextRequest) {
 
     const product = data.product
     const nutriments = product.nutriments || {}
+    
+    // Open Food Facts uses hyphens in actual API responses (energy-kcal_100g)
+    // We need to access them dynamically since TypeScript types use underscores
+    const nutrimentsAny = nutriments as Record<string, number | undefined>
 
     // Extract nutrition data per 100g
-    // Open Food Facts uses hyphens in field names (energy-kcal_100g) not underscores
+    // Try both hyphen format (actual API) and underscore format (TypeScript types)
     const nutritionData = {
       name: product.product_name_en || product.product_name || 'Unknown Product',
       brands: product.brands || '',
       barcode: data.code,
       offId: data.code,
       // Nutrition per 100g - try both hyphen and underscore formats
-      kcalPer100g: nutriments['energy-kcal_100g'] || nutriments.energy_kcal_100g || nutriments['energy-kcal'] || null,
-      proteinPer100g: nutriments['proteins_100g'] || nutriments.proteins_100g || null,
-      fatPer100g: nutriments['fat_100g'] || nutriments.fat_100g || null,
-      carbsPer100g: nutriments['carbohydrates_100g'] || nutriments.carbohydrates_100g || null,
-      sugarPer100g: nutriments['sugars_100g'] || nutriments.sugars_100g || null,
-      saltPer100g: nutriments['salt_100g'] || nutriments.salt_100g || null,
+      kcalPer100g: nutrimentsAny['energy-kcal_100g'] || nutriments.energy_kcal_100g || nutrimentsAny['energy-kcal'] || null,
+      proteinPer100g: nutrimentsAny['proteins_100g'] || nutriments.proteins_100g || null,
+      fatPer100g: nutrimentsAny['fat_100g'] || nutriments.fat_100g || null,
+      carbsPer100g: nutrimentsAny['carbohydrates_100g'] || nutriments.carbohydrates_100g || null,
+      sugarPer100g: nutrimentsAny['sugars_100g'] || nutriments.sugars_100g || null,
+      saltPer100g: nutrimentsAny['salt_100g'] || nutriments.salt_100g || null,
       nutriscore: product.nutriscore_grade || null,
       imageUrl: product.image_front_url || product.image_url || null,
     }
